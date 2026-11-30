@@ -1,0 +1,22 @@
+# Motion Grafis 3D — yang TIDAK ikut push ke GitHub
+# Aturan: 1 file max 100 MB, repo ideal < 1 GB. Frame mentah ribuan file
+# (1800 frame x ~1 MB) JANGAN masuk repo — simpan di Google Drive.
+
+# Folder frame render mentah
+frames/
+render-*/
+*-frames/
+output/frames/
+output/render/
+output/test-clip/
+
+# VO mentah per baris (duplikat) — yang dipush hanya input/vo/narasi.wav final
+input/vo/*-raw.wav
+input/vo/*-try1.wav
+input/vo/*-trim.wav
+
+# Cache & sementara
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

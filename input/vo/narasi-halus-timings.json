@@ -1,0 +1,134 @@
+{
+  "total": 61.811,
+  "gap": 0.2,
+  "lines": [
+    {
+      "label": "L01",
+      "text": "Bayangin tembok 181 meter, nahan danau 660 kilometer.",
+      "start": 0.0,
+      "end": 5.985,
+      "duration": 5.985,
+      "gain_db": -2.8
+    },
+    {
+      "label": "L02",
+      "text": "Satu retak saja, bisa sapu satu kota.",
+      "start": 6.185,
+      "end": 9.058,
+      "duration": 2.873,
+      "gain_db": -0.3
+    },
+    {
+      "label": "L03",
+      "text": "Betul tidak?",
+      "start": 9.258,
+      "end": 10.226,
+      "duration": 0.968,
+      "gain_db": -1.3
+    },
+    {
+      "label": "L04",
+      "text": "Kenapa bendungan ini tidak jebol?",
+      "start": 10.426,
+      "end": 12.319,
+      "duration": 1.893,
+      "gain_db": -2.4
+    },
+    {
+      "label": "L05",
+      "text": "Pertama, dasarnya 115 meter, puncaknya cuma 40 meter.",
+      "start": 12.519,
+      "end": 17.823,
+      "duration": 5.304,
+      "gain_db": -0.9
+    },
+    {
+      "label": "L06",
+      "text": "Makin ke bawah makin tebal, kayak segitiga.",
+      "start": 18.023,
+      "end": 21.408,
+      "duration": 3.385,
+      "gain_db": -0.6
+    },
+    {
+      "label": "L07",
+      "text": "Air mendorong, berat betonnya sendiri yang nahan.",
+      "start": 21.608,
+      "end": 24.848,
+      "duration": 3.24,
+      "gain_db": -2.0
+    },
+    {
+      "label": "L08",
+      "text": "Tapi banjir datang, 116 ribu meter kubik air per detik menghantam.",
+      "start": 25.048,
+      "end": 29.415,
+      "duration": 4.367,
+      "gain_db": -2.4
+    },
+    {
+      "label": "L09",
+      "text": "Kalau ditahan semua, bendungan pasti pecah.",
+      "start": 29.615,
+      "end": 32.157,
+      "duration": 2.542,
+      "gain_db": -1.7
+    },
+    {
+      "label": "L10",
+      "text": "Makanya ada pintu pelimpah, air dibuang ke kolam peredam.",
+      "start": 32.357,
+      "end": 35.986,
+      "duration": 3.629,
+      "gain_db": -0.9
+    },
+    {
+      "label": "L11",
+      "text": "Airnya tidak dibuang sia-sia, dia jatuh 80 meter lewat pipa baja.",
+      "start": 36.186,
+      "end": 41.305,
+      "duration": 5.119,
+      "gain_db": -1.8
+    },
+    {
+      "label": "L12",
+      "text": "Jatuhan itu memutar turbin Francis, 700 megawatt.",
+      "start": 41.505,
+      "end": 45.36,
+      "duration": 3.855,
+      "gain_db": -0.8
+    },
+    {
+      "label": "L13",
+      "text": "32 turbin jalan bareng, total 22.500 megawatt.",
+      "start": 45.56,
+      "end": 50.24,
+      "duration": 4.68,
+      "gain_db": -2.0
+    },
+    {
+      "label": "L14",
+      "text": "PLTA terbesar di dunia, dari air diam.",
+      "start": 50.44,
+      "end": 53.542,
+      "duration": 3.102,
+      "gain_db": -2.2
+    },
+    {
+      "label": "L15",
+      "text": "Jadi bendungan tidak jebol bukan karena kuat saja.",
+      "start": 53.742,
+      "end": 56.646,
+      "duration": 2.904,
+      "gain_db": -1.5
+    },
+    {
+      "label": "L16",
+      "text": "Tapi karena dia tahu kapan menahan, kapan membuang. Keprok atuh!",
+      "start": 56.846,
+      "end": 61.011,
+      "duration": 4.165,
+      "gain_db": -2.3
+    }
+  ]
+}
