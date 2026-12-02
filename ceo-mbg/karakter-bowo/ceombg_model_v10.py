@@ -405,6 +405,15 @@ def kepala_berbentuk(nama, lokasi, radius, bahan, induk=None):
 # TEKNIK PAHAT 4: rambut massa mengalir — metaball menyatu -> mesh,
 # lalu gelombang halus. BUKAN bola-bola terpisah.
 # ------------------------------------------------------------------
+# r15: GARIS LEMBAH rambut (x, z) — dipakai DUA tempat: ukiran lembah
+# di rambut_metaball (di bawah) + tabung alur/bayang di _ombak_rambut.
+# Satu sumber supaya keduanya tidak pernah bergeser sendiri-sendiri.
+ALUR_XZ = [
+    [(0.36, 2.105), (0.19, 2.135), (0.00, 2.135), (-0.20, 2.075),
+     (-0.39, 1.99)],
+    [(0.39, 1.955), (0.20, 1.985), (0.00, 1.985), (-0.20, 1.93),
+     (-0.41, 1.87)],
+]
 def rambut_metaball(nama, induk, m_rambut):
     mb_data = bpy.data.metaballs.new(nama)
     mb = bpy.data.objects.new(nama, mb_data)
@@ -475,6 +484,37 @@ def rambut_metaball(nama, induk, m_rambut):
         v.co.x += n.x * g
         v.co.y += n.y * g
         v.co.z += n.z * g
+    # r15: LEMBAH DIUKIR GEOMETRIS — dorong permukaan massa ke DALAM
+    # sepanjang garis lembah ALUR_XZ (kedalaman maks 0.020, lebar
+    # ~0.055, hanya sisi depan y > 0.10). IDE BARU: semua putaran
+    # sebelumnya hanya menumpuk tabung/alur/bayang DI ATAS massa —
+    # lembahnya sendiri tidak pernah diukir, jadi punggung dan lembah
+    # tetap satu permukaan yang sama. Ukiran ini membuat lembah
+    # benar-benar cekung dan menangkap bayangan Key. Tabung ombak
+    # diukur SETELAH ukiran (raycast permukaan yang sudah diukir),
+    # jadi alur/bayang ikut turun ke dasar lembah.
+    for v in o.data.vertices:
+        x, y, z = v.co
+        if y < 0.10:
+            continue
+        dmin = 10.0
+        for jalur in ALUR_XZ:
+            for a, b in zip(jalur, jalur[1:]):
+                ax, az = a
+                bx, bz = b
+                dx, dz = bx - ax, bz - az
+                L2 = dx * dx + dz * dz
+                t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / L2))
+                px, pz = ax + t * dx, az + t * dz
+                d = math.hypot(x - px, z - pz)
+                if d < dmin:
+                    dmin = d
+        if dmin < 0.055:
+            f = (1.0 - dmin / 0.055) ** 2
+            n = Vector((x, y, z - 1.95)).normalized()
+            v.co.x -= n.x * 0.020 * f
+            v.co.y -= n.y * 0.020 * f
+            v.co.z -= n.z * 0.020 * f
     _smooth(o)
     subdiv(o, 1)
     return o
@@ -673,12 +713,8 @@ def _ombak_rambut(nama, induk, m_rambut, m_gelap, rambut_obj, m_bayang=None):
     # 0.003) + pusat 0.002 -> 0.001 + ALUR BAYANG DIPERLEBAR (0.038 ->
     # 0.046) + DIGELAPKAN (0.022 -> 0.014) + pusat 0.012 -> 0.010 —
     # lembah BERBAYANG KUAT seperti kunci Pixar referensi.
-    ALUR = [
-        ([(0.36, 2.105), (0.19, 2.135), (0.00, 2.135), (-0.20, 2.075),
-          (-0.39, 1.99)], 0.036),  # r14: alur lebih lebar
-        ([(0.39, 1.955), (0.20, 1.985), (0.00, 1.985), (-0.20, 1.93),
-          (-0.41, 1.87)], 0.036),  # r14: alur lebih lebar
-    ]
+    # r15: jalur alur dari ALUR_XZ (satu sumber dengan ukiran lembah).
+    ALUR = [(pts, 0.036) for pts in ALUR_XZ]  # r14: alur lebih lebar
     for ri, (jalur, r_maks) in enumerate(RIDGES):
         pusat = _ukur_jalur(tree, jalur, 0.004)
         if pusat is None:
@@ -1102,6 +1138,21 @@ def make_bowo_v10(nama, lokasi, skala=1.0, pose="jempol"):
         if pusat_bayang is not None:
             _tabung_meruncing("%s_BayangAlis_%d" % (nama, sx),
                               pusat_bayang, 0.013, m_bayang_kulit, root)
+        # r15: LIPATAN DAHI di atas alis — ide BARU untuk tulang alis
+        # (5 pendekatan tonjolan gagal + garis bayangan r11 di BAWAH
+        # alis hanya samar). Bukan tonjolan: garis gelap tipis DI ATAS
+        # alis, cermin garis bayangan bawah — pita di antara kedua
+        # garis terbaca sebagai tulang alis, seperti kerut dahi di
+        # referensi. Diukur dari permukaan kepala seperti alis.
+        jalur_lipat_dahi = [
+            (sx * 0.07, 1.958), (sx * 0.14, 1.969), (sx * 0.21, 1.971),
+            (sx * 0.26, 1.966), (sx * 0.28, 1.961),
+        ]
+        pusat_lipat = _ukur_jalur(tree_kepala, jalur_lipat_dahi, 0.001,
+                                  z_shift=z_kepala)
+        if pusat_lipat is not None:
+            _tabung_meruncing("%s_LipatDahi_%d" % (nama, sx),
+                              pusat_lipat, 0.011, m_bayang_kulit, root)
         # r9b: PUNGGUNG TULANG ALIS DIHAPUS — r9a punggung tabung kulit
         # di atas alis terbaca seperti DUA BENJOLAN pucat di dahi
         # (bukan tulang alis), jadi dibuang total; dimensi dahi kini
