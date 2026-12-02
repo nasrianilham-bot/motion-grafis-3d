@@ -270,24 +270,107 @@ def kapsul(nama, lokasi, r, panjang, bahan, induk=None, arah=None):
     return o
 
 
-def rantai_jari(nama, pangkal, arah_awal, sudut, panjang, jari_r, bahan, induk):
-    """Rantai 3 kapsul yang menekuk (jari sungguhan): tiap ruas berbelok
-    `sudut` derajat dari ruas sebelumnya, di bidang yang dibentuk arah
-    awal + sumbu X lokal. pangkal = titik pangkal jari."""
-    p = Vector(pangkal)
+def _jari_mulus(nama, pangkal, arah_awal, sudut, panjang, jari_r, bahan, induk):
+    """r17: Jari SATU mesh mulus (bukan rantai 3 kapsul).
+
+    PENYEBAB garis sendi r16: `rantai_jari` (dihapus di r17) menumpuk
+    3 kapsul ujung-ke-ujung — tiap sambungan adalah 2 tutup setengah
+    bola yang berpotongan miring, jadi alur cincin di setiap sendi
+    (terlihat jelas di close-up r16b, seperti ulat). Di sini jari
+    dibangun seperti `_tabung_meruncing` (rambut r6): SATU tabung
+    halus mengikuti kurva Catmull-Rom lewat 3 titik sendi, radius
+    menyusut ruas demi ruas + tonjolan LEMBUT (+12%) tepat di sendi
+    supaya kesan lipatan buku jari tetap ada — sebagai gundukan,
+    bukan alur. Ujung membulat (radius -> ~55%).
+    Parameter sama persis seperti rantai_jari dulu, jadi pemanggil
+    tidak berubah."""
+    # titik sendi — dihitung persis seperti rantai_jari dulu
+    p0 = Vector(pangkal)
     d = Vector(arah_awal).normalized()
-    # sumbu tekuk = X dunia (jari menekuk di bidang Y-Z)
     sumbu = Vector((1.0, 0.0, 0.0))
+    sendi = [p0.copy()]
+    p = p0.copy()
     for i, L in enumerate(panjang):
-        r = jari_r[i]
-        tengah = p + d * (L / 2.0)
-        kapsul("%s_Ruas%d" % (nama, i), tuple(tengah), r, L, bahan, induk,
-               arah=tuple(d))
         p = p + d * L
-        # belokkan arah untuk ruas berikut
+        sendi.append(p.copy())
         d = d.copy()
         d.rotate(Quaternion(sumbu, math.radians(sudut[i])))
-    return p
+    Ltot = sum(panjang)
+    t1 = panjang[0] / Ltot
+    t2 = (panjang[0] + panjang[1]) / Ltot
+
+    def _r_jari(t):
+        # radius dasar: interpolasi linear antar ruas, ujung MEMBULAT
+        # (r17b: dulu menyusut linear ke 55% sejak sendi ke-2 — jari
+        # jadi kerucut runcing seperti paku/pensil. Kini silinder
+        # penuh sampai dekat ujung, baru membulat kuadratik ke 75%.)
+        if t < t1:
+            r = jari_r[0] + (jari_r[1] - jari_r[0]) * (t / max(t1, 1e-6))
+        elif t < t2:
+            r = jari_r[1] + (jari_r[2] - jari_r[1]) * ((t - t1) / max(t2 - t1, 1e-6))
+        else:
+            u = (t - t2) / max(1.0 - t2, 1e-6)
+            r = jari_r[2] * (1.0 - 0.25 * u * u)
+        # tonjolan lembut di sendi (lipatan buku jari sebagai gundukan)
+        for tj in (t1, t2):
+            r += 0.14 * jari_r[1] * math.exp(-((t - tj) / 0.055) ** 2)
+        return max(r, 0.004)
+
+    pts = _catmull_rom(sendi, n_per_seg=8)
+    n = len(pts)
+    # parameter t per ring dari panjang busur (bukan indeks)
+    jarak = [0.0]
+    for i in range(1, n):
+        jarak.append(jarak[-1] + (pts[i] - pts[i - 1]).length)
+    tot = max(jarak[-1], 1e-6)
+    ts = [j / tot for j in jarak]
+    seg_ring = 12
+    mesh = bpy.data.meshes.new(nama)
+    obj = bpy.data.objects.new(nama, mesh)
+    bpy.context.collection.objects.link(obj)
+    bm = bmesh.new()
+    rings = []
+    for i, p in enumerate(pts):
+        if i == 0:
+            tang = (pts[1] - pts[0]).normalized()
+        elif i == n - 1:
+            tang = (pts[-1] - pts[-2]).normalized()
+        else:
+            tang = (pts[i + 1] - pts[i - 1]).normalized()
+        up = Vector((0, 0, 1))
+        if abs(tang.dot(up)) > 0.95:
+            up = Vector((0, 1, 0))
+        n1 = tang.cross(up).normalized()
+        n2 = tang.cross(n1).normalized()
+        r = _r_jari(ts[i])
+        ring = []
+        for j in range(seg_ring):
+            a = 2.0 * math.pi * j / seg_ring
+            off = n1 * (math.cos(a) * r) + n2 * (math.sin(a) * r)
+            ring.append(bm.verts.new(p + off))
+        rings.append(ring)
+    for i in range(n - 1):
+        for j in range(seg_ring):
+            k = (j + 1) % seg_ring
+            bm.faces.new((rings[i][j], rings[i][k], rings[i + 1][k],
+                          rings[i + 1][j]))
+    for ring, idx in ((rings[0], 0), (rings[-1], -1)):
+        c = bm.verts.new(pts[idx])
+        for j in range(seg_ring):
+            k = (j + 1) % seg_ring
+            if idx == 0:
+                bm.faces.new((c, ring[k], ring[j]))
+            else:
+                bm.faces.new((c, ring[j], ring[k]))
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    if bahan:
+        mesh.materials.append(bahan)
+    if induk:
+        obj.parent = induk
+    return obj
 
 
 # r5: _untaian DIHAPUS — rantai kapsul untuk kunci rambut GAGAL visual
@@ -785,7 +868,9 @@ def _tangan_jempol_v10(nama, pusat, m_kulit, m_kulit_gelap, induk):
     # ~30 derajat dari vertikal, target hampir tegak); pangkal
     # sedikit ke tengah-atas kepalan; lengkung dikurangi (10/15 ->
     # 8/12) supaya ujung tidak menekuk jauh ke belakang.
-    rantai_jari(nama + "_Jempol", (cx + 0.095, cy + 0.04, cz + 0.04),
+    # r17: jempol SATU mesh mulus (dulu rantai 3 kapsul — garis sendi
+    # cincin terlihat di close-up r16b). Parameter sama, hasil tanpa alur.
+    _jari_mulus(nama + "_Jempol", (cx + 0.095, cy + 0.04, cz + 0.04),
                 (0.18, 0.08, 0.98), [8.0, 12.0, 0.0],
                 [0.070, 0.065, 0.055], [0.034, 0.032, 0.028],
                 m_kulit, induk)
@@ -801,9 +886,16 @@ def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
     AI: telapak bulat gemuk, jari tebal pendek dengan celah jelas,
     jempol menempel di sisi telapak mengarah ke bawah."""
     cx, cy, cz = pusat
-    # telapak: massa BULAT pipih (lebar 0.23 — muat 4 jari + celah)
-    bola(nama + "_Telapak", (cx, cy, cz), (0.115, 0.065, 0.115),
+    # r17b: telapak LEBIH KECIL lagi (r17a 0.106 masih terbaca besar
+    # dibanding jari) — lebar -6% lagi, tetap lonjong (z > x).
+    bola(nama + "_Telapak", (cx, cy, cz), (0.100, 0.058, 0.118),
          m_kulit, induk)
+    # r17: blend pergelangan — bola kecil di sambungan pergelangan
+    # (r 0.06) dengan atas telapak; menutup garis jahitan yang
+    # terlihat di close-up kiri r16b (tabung pergelangan sedikit
+    # lebih lebar dari permukaan telapak di titik sambung).
+    bola(nama + "_PergelanganBlend", (cx, cy, cz + 0.11),
+         (0.060, 0.060, 0.050), m_kulit, induk)
     # 4 jari: (dx, kipas, panjang, jari_r) — jarak pangkal 0.06 >
     # diameter 0.046-0.048 jadi ada CELAH ~0.012 antar-jari; panjang
     # bervariasi (tengah terpanjang, kelingking terpendek); kipas
@@ -814,20 +906,26 @@ def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
     # menggantung) + pangkal DINAIKKAN ke cz-0.08 supaya ruas pertama
     # tertanam di dalam telapak (r16a pangkal cz-0.10 = jari luar
     # hampir lepas dari bola telapak yang mengecil ke bawah).
+    # r17: dx disesuaikan telapak yang lebih sempit (0.09 -> 0.084);
+    # pangkal DINAIKKAN ke cz-0.075 supaya tetap tertanam di telapak
+    # yang lebih lonjong; jari SATU mesh mulus (dulu rantai kapsul).
     jari = [
-        (-0.09, -0.10, [0.042, 0.037, 0.031], [0.025, 0.023, 0.020]),
-        (-0.03, -0.03, [0.045, 0.040, 0.034], [0.026, 0.024, 0.021]),
-        (0.03, 0.03, [0.044, 0.038, 0.033], [0.026, 0.024, 0.021]),
-        (0.09, 0.10, [0.035, 0.031, 0.026], [0.022, 0.020, 0.017]),
+        (-0.084, -0.10, [0.042, 0.037, 0.031], [0.025, 0.023, 0.020]),
+        (-0.028, -0.03, [0.045, 0.040, 0.034], [0.026, 0.024, 0.021]),
+        (0.028, 0.03, [0.044, 0.038, 0.033], [0.026, 0.024, 0.021]),
+        (0.084, 0.10, [0.035, 0.031, 0.026], [0.022, 0.020, 0.017]),
     ]
     for i, (dx, kipas, panjang, jari_r) in enumerate(jari):
-        rantai_jari("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.01, cz - 0.08),
+        _jari_mulus("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.01, cz - 0.075),
                     (kipas, 0.12, -0.99), [10.0, 18.0, 12.0],
                     panjang, jari_r, m_kulit, induk)
     # r16b: jempol MENEMPEL di sisi telapak (r16a menjulur keluar dan
     # terbaca sebagai jari ke-5): pangkal lebih dekat + arah lebih
     # tegak ke bawah + LEBIH PENDEK (ujung tidak sejajar ujung jari).
-    rantai_jari(nama + "_Jempol", (cx + arah * 0.075, cy + 0.02, cz - 0.02),
+    # r17b: jempol lebih keluar (0.075 -> 0.082) supaya terlihat di
+    # sisi telapak — di r17a jempol tersembunyi di balik bola telapak
+    # dan hanya mengintip sebagai tonjolan kecil.
+    _jari_mulus(nama + "_Jempol", (cx + arah * 0.082, cy + 0.02, cz - 0.02),
                 (arah * 0.15, 0.05, -0.99), [10.0, 15.0, 0.0],
                 [0.038, 0.034, 0.028], [0.024, 0.022, 0.019],
                 m_kulit, induk)
