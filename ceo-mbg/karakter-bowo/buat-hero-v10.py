@@ -115,3 +115,26 @@ scene.render.filepath = OUT
 t0 = time.time()
 bpy.ops.render.render(write_still=True)
 print("HERO V10 SELESAI: %s (%.1f dtk)" % (OUT, time.time() - t0))
+
+
+# r16: CLOSE-UP TANGAN (verifikasi wajib — di hero penuh tangan terlalu
+# kecil untuk dinilai). Kamera yang sama dipindah + lensa 50 (zoom).
+# Karakter diputar HADAP (0,0,pi): tangan kanan karakter (x +0.40) ada
+# di dunia (-0.40, -0.46), tangan kiri (-0.615) di dunia (+0.615, -0.07).
+# Pencahayaan/framing hero utama TIDAK diubah — hanya tambahan render.
+def render_closeup(nama_file, target, cam_loc, lens=50):
+    cam.location = cam_loc
+    cam.data.lens = lens
+    arahkan_kamera_ke(cam, target)
+    scene.render.filepath = nama_file
+    t1 = time.time()
+    bpy.ops.render.render(write_still=True)
+    print("CLOSEUP SELESAI: %s (%.1f dtk)" % (nama_file, time.time() - t1))
+
+
+render_closeup(
+    os.path.join(SCRIPT_DIR, "closeup-tangan-kanan-r16b.png"),
+    (-0.40, -0.46, 0.98), (-0.40, -1.45, 1.00))
+render_closeup(
+    os.path.join(SCRIPT_DIR, "closeup-tangan-kiri-r16b.png"),
+    (0.615, -0.07, 0.60), (0.615, -0.92, 0.62))

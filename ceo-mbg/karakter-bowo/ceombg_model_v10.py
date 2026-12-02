@@ -757,38 +757,79 @@ PROFIL_TORSO = [
 
 
 def _tangan_jempol_v10(nama, pusat, m_kulit, m_kulit_gelap, induk):
-    """Kepalan jempol dari rantai jari kapsul (bukan deretan bola):
-    telapak + 4 jari terlipat (3 ruas menekuk) + jempol tegak 2 ruas."""
+    """r16: Kepalan jempol BULAT (bukan balok): telapak massa bulat +
+    gulungan jari melintang di depan + 4 buku jari + jempol TEBAL
+    PANJANG terangkat jelas di sisi luar. Pelajaran r15: telapak kubus
+    (0.20x0.16x0.17) terbaca seperti BALOK yang dipegang, 4 jari
+    terlipat hanya tonjolan kecil di atas kotak, jempol lama (total
+    0.145) terlalu pendek + menempel lengan sehingga tidak terbaca.
+    Target AI: kepalan bulat gemuk, gulungan jari melintang di depan,
+    jempol tebal panjang berdiri sendiri di sisi luar."""
     cx, cy, cz = pusat
-    # telapak: kubus membulat
-    kubus(nama + "_Telapak", (cx, cy, cz), (0.20, 0.16, 0.17),
-          m_kulit, induk)
-    # 4 jari terlipat ke arah telapak (menekuk ke -Y / ke dalam)
-    for i, dx in enumerate([-0.075, -0.025, 0.025, 0.075]):
-        rantai_jari("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.06, cz + 0.06),
-                    (0.0, 0.55, -0.83), [55.0, 75.0, 60.0],
-                    [0.045, 0.040, 0.035], [0.023, 0.021, 0.018],
-                    m_kulit_gelap, induk)
-    # jempol tegak ke atas di sisi luar kepalan
-    rantai_jari(nama + "_Jempol", (cx + 0.10, cy + 0.02, cz + 0.02),
-                (0.25, 0.10, 0.97), [12.0, 18.0, 0.0],
-                [0.055, 0.050, 0.040], [0.028, 0.026, 0.022],
+    # telapak: massa BULAT (bola skala), bukan kubus
+    bola(nama + "_Telapak", (cx, cy, cz), (0.115, 0.095, 0.105),
+         m_kulit, induk)
+    # gulungan 4 jari terlipat: 1 kapsul melintang di DEPAN kepalan
+    # (punggung kapsul menonjol ~0.023 dari telapak — terbaca sebagai
+    # jari-jari yang menggenggam, bukan tonjolan di atas kotak)
+    kapsul(nama + "_GulunganJari", (cx, cy + 0.085, cz + 0.01), 0.033,
+           0.17, m_kulit, induk, arah=(1.0, 0.0, 0.0))
+    # 4 buku jari di atas gulungan (satu per jari)
+    for i, dx in enumerate([-0.06, -0.02, 0.02, 0.06]):
+        bola("%s_BukuJari%d" % (nama, i), (cx + dx, cy + 0.09, cz + 0.045),
+             (0.030, 0.028, 0.026), m_kulit, induk)
+    # pangkal jempol (thenar): gundukan bulat di sisi luar kepalan
+    bola(nama + "_PangkalJempol", (cx + 0.095, cy + 0.04, cz + 0.01),
+         (0.05, 0.045, 0.05), m_kulit, induk)
+    # r16b: jempol LEBIH TEGAK — arah X 0.35 -> 0.18 (r16a miring
+    # ~30 derajat dari vertikal, target hampir tegak); pangkal
+    # sedikit ke tengah-atas kepalan; lengkung dikurangi (10/15 ->
+    # 8/12) supaya ujung tidak menekuk jauh ke belakang.
+    rantai_jari(nama + "_Jempol", (cx + 0.095, cy + 0.04, cz + 0.04),
+                (0.18, 0.08, 0.98), [8.0, 12.0, 0.0],
+                [0.070, 0.065, 0.055], [0.034, 0.032, 0.028],
                 m_kulit, induk)
 
 
 def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
-    """Tangan santai: telapak + 4 jari lurus menggantung (sedikit menekuk)
-    + jempol di sisi dalam. pusat = tengah telapak."""
+    """r16: Tangan santai BULAT (bukan papan): telapak massa bulat +
+    4 jari TEBAL yang TERPISAH + panjang bervariasi + lengkung alami
+    + jempol menempel di sisi telapak. Pelajaran r15: telapak kubus =
+    PAPAN datar bersudut; jari r 0.021 dengan jarak antar-pangkal 0.04
+    SALING MENEMPEL (diameter 0.042 > jarak 0.04) jadi dayung; jempol
+    lama menjulur diagonal 45 derajat seperti ranting lepas. Target
+    AI: telapak bulat gemuk, jari tebal pendek dengan celah jelas,
+    jempol menempel di sisi telapak mengarah ke bawah."""
     cx, cy, cz = pusat
-    kubus(nama + "_Telapak", (cx, cy, cz), (0.17, 0.09, 0.22), m_kulit, induk)
-    for i, dx in enumerate([-0.06, -0.02, 0.02, 0.06]):
-        rantai_jari("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.01, cz - 0.10),
-                    (0.0, 0.12, -0.99), [10.0, 18.0, 12.0],
-                    [0.05, 0.045, 0.04], [0.021, 0.019, 0.016],
-                    m_kulit_gelap, induk)
-    rantai_jari(nama + "_Jempol", (cx + arah * 0.085, cy + 0.03, cz - 0.02),
-                (arah * 0.55, 0.15, -0.82), [15.0, 20.0, 0.0],
-                [0.05, 0.045, 0.035], [0.024, 0.022, 0.019],
+    # telapak: massa BULAT pipih (lebar 0.23 — muat 4 jari + celah)
+    bola(nama + "_Telapak", (cx, cy, cz), (0.115, 0.065, 0.115),
+         m_kulit, induk)
+    # 4 jari: (dx, kipas, panjang, jari_r) — jarak pangkal 0.06 >
+    # diameter 0.046-0.048 jadi ada CELAH ~0.012 antar-jari; panjang
+    # bervariasi (tengah terpanjang, kelingking terpendek); kipas
+    # sedikit ke luar supaya tidak sejajar seperti sumpit; warna
+    # SAMA dengan telapak (target satu warna kulit — dulu
+    # m_kulit_gelap membuat jari terbaca sebagai benda terpisah)
+    # r16b: jari LEBIH PENDEK + TEBAL (r16a seperti 4 kolom panjang
+    # menggantung) + pangkal DINAIKKAN ke cz-0.08 supaya ruas pertama
+    # tertanam di dalam telapak (r16a pangkal cz-0.10 = jari luar
+    # hampir lepas dari bola telapak yang mengecil ke bawah).
+    jari = [
+        (-0.09, -0.10, [0.042, 0.037, 0.031], [0.025, 0.023, 0.020]),
+        (-0.03, -0.03, [0.045, 0.040, 0.034], [0.026, 0.024, 0.021]),
+        (0.03, 0.03, [0.044, 0.038, 0.033], [0.026, 0.024, 0.021]),
+        (0.09, 0.10, [0.035, 0.031, 0.026], [0.022, 0.020, 0.017]),
+    ]
+    for i, (dx, kipas, panjang, jari_r) in enumerate(jari):
+        rantai_jari("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.01, cz - 0.08),
+                    (kipas, 0.12, -0.99), [10.0, 18.0, 12.0],
+                    panjang, jari_r, m_kulit, induk)
+    # r16b: jempol MENEMPEL di sisi telapak (r16a menjulur keluar dan
+    # terbaca sebagai jari ke-5): pangkal lebih dekat + arah lebih
+    # tegak ke bawah + LEBIH PENDEK (ujung tidak sejajar ujung jari).
+    rantai_jari(nama + "_Jempol", (cx + arah * 0.075, cy + 0.02, cz - 0.02),
+                (arah * 0.15, 0.05, -0.99), [10.0, 15.0, 0.0],
+                [0.038, 0.034, 0.028], [0.024, 0.022, 0.019],
                 m_kulit, induk)
 
 
@@ -989,7 +1030,9 @@ def make_bowo_v10(nama, lokasi, skala=1.0, pose="jempol"):
            m_kulit, root, arah=(0.03, 0.02, -1.0))
     kapsul(nama + "_Pergelangan_-1", (-0.615, 0.07, 0.72), 0.06, 0.10, m_kulit,
            root, arah=(0.0, 0.0, -1.0))
-    torus(nama + "_JamTangan", (-0.615, 0.07, 0.75), 0.075, 0.02, m_hitam, root)
+    # r16: gelang jam DIPERKECIL (major 0.075 -> 0.068) supaya menempel
+    # di pergelangan, bukan cincin longgar di sekitar lengan (r15).
+    torus(nama + "_JamTangan", (-0.615, 0.07, 0.75), 0.068, 0.02, m_hitam, root)
     _tangan_santai_v10(nama + "_Tangan_-1", (-0.615, 0.07, 0.58), m_kulit,
                        m_kulit_gelap, root, arah=1)
     if pose == "jempol":
