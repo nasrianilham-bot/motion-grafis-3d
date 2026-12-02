@@ -886,16 +886,37 @@ def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
     AI: telapak bulat gemuk, jari tebal pendek dengan celah jelas,
     jempol menempel di sisi telapak mengarah ke bawah."""
     cx, cy, cz = pusat
-    # r17b: telapak LEBIH KECIL lagi (r17a 0.106 masih terbaca besar
-    # dibanding jari) — lebar -6% lagi, tetap lonjong (z > x).
-    bola(nama + "_Telapak", (cx, cy, cz), (0.100, 0.058, 0.118),
-         m_kulit, induk)
+    # r18a: telapak LATHE BERBENTUK SENDIRI (bukan bola skala).
+    # Pelajaran r17: pengecilan bola 2x tidak cukup — bola yang
+    # diskala tetaplah bola (lebar maksimal di tengah, mengecil
+    # simetris ke dua ujung). Profil lathe (urut z rendah -> tinggi,
+    # seperti PROFIL_TORSO): SEMPIT di pergelangan, MELEBAR ke arah
+    # buku jari, menutup membulat di bawah tempat jari keluar.
+    # lathe() memusatkan cincin di x=0 -> geser ke cx setelah jadi.
+    profil_telapak = [
+        (cz - 0.115, 0.035, 0.032, cy),  # ujung bawah (tutup)
+        (cz - 0.100, 0.075, 0.050, cy),  # bawah, tempat jari keluar
+        (cz - 0.075, 0.096, 0.057, cy),  # pangkal jari
+        (cz - 0.040, 0.099, 0.058, cy),  # buku jari — TERLEBAR
+        (cz + 0.020, 0.086, 0.056, cy),  # tengah telapak
+        (cz + 0.075, 0.068, 0.052, cy),  # atas telapak
+        (cz + 0.115, 0.052, 0.048, cy),  # pergelangan — TERSEMPIT
+    ]
+    telapak = lathe(nama + "_Telapak", profil_telapak, seg=40,
+                    bahan=m_kulit, induk=induk)
+    telapak.location.x = cx
     # r17: blend pergelangan — bola kecil di sambungan pergelangan
     # (r 0.06) dengan atas telapak; menutup garis jahitan yang
     # terlihat di close-up kiri r16b (tabung pergelangan sedikit
     # lebih lebar dari permukaan telapak di titik sambung).
     bola(nama + "_PergelanganBlend", (cx, cy, cz + 0.11),
          (0.060, 0.060, 0.050), m_kulit, induk)
+    # r18b: gundukan thenar DIPERKECIL + DITENGGELAMKAN (r18a terlalu
+    # besar — terbaca sebagai bola kedua menempel di sisi telapak).
+    # Kini hanya tonjolan lembut (menonjol ~0.012 dari siluet) yang
+    # menjadi akar jempol, bukan bola terpisah.
+    bola(nama + "_Thenar", (cx + arah * 0.068, cy + 0.01, cz + 0.01),
+         (0.032, 0.036, 0.042), m_kulit, induk)
     # 4 jari: (dx, kipas, panjang, jari_r) — jarak pangkal 0.06 >
     # diameter 0.046-0.048 jadi ada CELAH ~0.012 antar-jari; panjang
     # bervariasi (tengah terpanjang, kelingking terpendek); kipas
@@ -919,15 +940,18 @@ def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
         _jari_mulus("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.01, cz - 0.075),
                     (kipas, 0.12, -0.99), [10.0, 18.0, 12.0],
                     panjang, jari_r, m_kulit, induk)
-    # r16b: jempol MENEMPEL di sisi telapak (r16a menjulur keluar dan
-    # terbaca sebagai jari ke-5): pangkal lebih dekat + arah lebih
-    # tegak ke bawah + LEBIH PENDEK (ujung tidak sejajar ujung jari).
-    # r17b: jempol lebih keluar (0.075 -> 0.082) supaya terlihat di
-    # sisi telapak — di r17a jempol tersembunyi di balik bola telapak
-    # dan hanya mengintip sebagai tonjolan kecil.
-    _jari_mulus(nama + "_Jempol", (cx + arah * 0.082, cy + 0.02, cz - 0.02),
-                (arah * 0.15, 0.05, -0.99), [10.0, 15.0, 0.0],
-                [0.038, 0.034, 0.028], [0.024, 0.022, 0.019],
+    # r18b: jempol MENYUSURI SISI telapak (bukan di depan telapak).
+    # Pelajaran r18a: pangkal di cy+0.03 (sisi depan) + arah (0.12,
+    # 0.06) membuat jempol keluar dari elips penampang telapak
+    # ((x/rx)^2+(y/rz)^2 > 1) — dari kamera ia menggantung bebas di
+    # samping telapak dengan celah. Kini pangkal di bidang tengah
+    # (cy+0.005) + arah hampir lurus ke bawah (0.08, 0.02) +
+    # lengkung kecil (4/6): jempol menelusuri siluet sisi telapak
+    # setengah-terbenam (ujung ~0.012 menonjol) — terbaca sebagai
+    # jari yang menempel, bukan tabung lepas.
+    _jari_mulus(nama + "_Jempol", (cx + arah * 0.088, cy + 0.005, cz + 0.02),
+                (arah * 0.08, 0.02, -0.99), [4.0, 6.0, 0.0],
+                [0.036, 0.032, 0.026], [0.024, 0.022, 0.019],
                 m_kulit, induk)
 
 

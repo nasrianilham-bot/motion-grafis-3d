@@ -1,6 +1,6 @@
-# Paket Karakter Bowo v10 (r17b) — untuk Laptop (Antigravity)
+# Paket Karakter Bowo v10 (r18b) — untuk Laptop (Antigravity)
 
-Versi: v10 r17b, 3 Des 2026 ~00:30 WIB. Ini versi terbaru dari VM Muse.
+Versi: v10 r18b, 3 Des 2026 ~00:53 WIB. Ini versi terbaru dari VM Muse.
 Isi paket: model karakter (`ceombg_model_v10.py`), script render hero
 (`buat-hero-v10.py`), tekstur blush cat (`blush_bowo_v10.png` + generatornya),
 helper (`ceombg_model.py`), scene dasar (`base_scene.blend`), gambar referensi
