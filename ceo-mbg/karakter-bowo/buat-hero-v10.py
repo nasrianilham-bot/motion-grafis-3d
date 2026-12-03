@@ -29,7 +29,8 @@ scene.render.fps = 24
 scene.frame_start = 1
 scene.frame_end = 1
 scene.eevee.taa_render_samples = 32  # putaran 3 (final): kualitas penuh
-scene.view_settings.exposure = -0.15
+scene.view_settings.exposure = -0.85  # TES WARNA 3 Des: Standard -0.85 (AgX bikin pucat; Standard -0.15 gosong di putih, -0.85 jernih)
+scene.view_settings.view_transform = "Standard"  # TES WARNA 3 Des: AgX -> Standard (warna sejernih Three.js)
 for o in list(bpy.data.objects):
     if o.type == "CAMERA":
         bpy.data.objects.remove(o, do_unlink=True)

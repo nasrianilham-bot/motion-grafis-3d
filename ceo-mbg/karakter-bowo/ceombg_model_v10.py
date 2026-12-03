@@ -270,7 +270,8 @@ def kapsul(nama, lokasi, r, panjang, bahan, induk=None, arah=None):
     return o
 
 
-def _jari_mulus(nama, pangkal, arah_awal, sudut, panjang, jari_r, bahan, induk):
+def _jari_mulus(nama, pangkal, arah_awal, sudut, panjang, jari_r, bahan, induk,
+                sudut_samping=None):
     """r19a: Jari SATU mesh mulus dengan profil radius C1-KONTINU.
 
     PENYEBAB alur cincin r18 (terlihat jelas di close-up r18b, seperti
@@ -280,11 +281,19 @@ def _jari_mulus(nama, pangkal, arah_awal, sudut, panjang, jari_r, bahan, induk):
     di sendi. Keduanya DIHAPUS di r19a — radius kini smoothstep antar
     nilai kontrol (turunan 0 di tiap titik kontrol), ujung membulat
     kuadratik, plus moving-average jendela 5 ring. Sendi tetap terbaca
-    lewat LENGKUNG kurva Catmull-Rom, bukan lewat radius."""
+    lewat LENGKUNG kurva Catmull-Rom, bukan lewat radius.
+
+    r20a: `sudut_samping` (BARU, opsional) — daftar 3 sudut (derajat)
+    yang memutar arah jari mengitari sumbu Y di tiap sendi, jadi jari
+    melengkung LATERAL di bidang X-Z — terlihat dari depan. Tanpa ini
+    jari hanya membengkok di bidang Y-Z (sumbu X, `sudut`) yang dari
+    kamera depan TIDAK terlihat: jari terbaca lurus sempurna seperti
+    lilin (cacat utama close-up r19b). Tanda + = ujung bergerak ke -X."""
     # titik sendi — dihitung persis seperti rantai_jari dulu
     p0 = Vector(pangkal)
     d = Vector(arah_awal).normalized()
     sumbu = Vector((1.0, 0.0, 0.0))
+    sumbu_y = Vector((0.0, 1.0, 0.0))
     sendi = [p0.copy()]
     p = p0.copy()
     for i, L in enumerate(panjang):
@@ -292,6 +301,8 @@ def _jari_mulus(nama, pangkal, arah_awal, sudut, panjang, jari_r, bahan, induk):
         sendi.append(p.copy())
         d = d.copy()
         d.rotate(Quaternion(sumbu, math.radians(sudut[i])))
+        if sudut_samping is not None:
+            d.rotate(Quaternion(sumbu_y, math.radians(sudut_samping[i])))
     Ltot = sum(panjang)
     t1 = panjang[0] / Ltot
     t2 = (panjang[0] + panjang[1]) / Ltot
@@ -857,28 +868,29 @@ def _tangan_jempol_v10(nama, pusat, m_kulit, m_kulit_gelap, induk):
     # telapak: massa BULAT (bola skala), bukan kubus
     bola(nama + "_Telapak", (cx, cy, cz), (0.115, 0.095, 0.105),
          m_kulit, induk)
-    # gulungan 4 jari terlipat: 1 kapsul melintang di DEPAN kepalan
-    # (punggung kapsul menonjol ~0.023 dari telapak — terbaca sebagai
-    # jari-jari yang menggenggam, bukan tonjolan di atas kotak)
-    kapsul(nama + "_GulunganJari", (cx, cy + 0.085, cz + 0.01), 0.033,
-           0.17, m_kulit, induk, arah=(1.0, 0.0, 0.0))
-    # 4 buku jari di atas gulungan (satu per jari)
+    # r20b: gulungan DITENGGELAMKAN LAGI (cy+0,068 -> cy+0,060, r
+    # 0,028 -> 0,026). Pelajaran r20a: masih terbaca sebagai sosis
+    # melintang di depan kepalan. Kini punggungnya masuk ke dalam
+    # permukaan kepalan di tengah dan hanya muncul sebagai punggung
+    # halus di sisi — seperti jari terlipat yang membungkus kepalan.
+    kapsul(nama + "_GulunganJari", (cx, cy + 0.060, cz + 0.01), 0.026,
+           0.15, m_kulit, induk, arah=(1.0, 0.0, 0.0))
+    # 4 buku jari di atas gulungan (satu per jari) — diturunkan +
+    # diperkecil mengikuti gulungan (cy+0,075 -> cy+0,068; r 0,030 ->
+    # 0,027) supaya menonjol ~0,02 saja, bukan deretan manik.
     for i, dx in enumerate([-0.06, -0.02, 0.02, 0.06]):
-        bola("%s_BukuJari%d" % (nama, i), (cx + dx, cy + 0.09, cz + 0.045),
-             (0.030, 0.028, 0.026), m_kulit, induk)
+        bola("%s_BukuJari%d" % (nama, i), (cx + dx, cy + 0.068, cz + 0.045),
+             (0.027, 0.025, 0.024), m_kulit, induk)
     # pangkal jempol (thenar): gundukan bulat di sisi luar kepalan
     bola(nama + "_PangkalJempol", (cx + 0.095, cy + 0.04, cz + 0.01),
          (0.05, 0.045, 0.05), m_kulit, induk)
-    # r16b: jempol LEBIH TEGAK — arah X 0.35 -> 0.18 (r16a miring
-    # ~30 derajat dari vertikal, target hampir tegak); pangkal
-    # sedikit ke tengah-atas kepalan; lengkung dikurangi (10/15 ->
-    # 8/12) supaya ujung tidak menekuk jauh ke belakang.
-    # r17: jempol SATU mesh mulus (dulu rantai 3 kapsul — garis sendi
-    # cincin terlihat di close-up r16b). Parameter sama, hasil tanpa alur.
+    # r20b: jempol sedikit LEBIH PENDEK lagi (total 0,155 -> 0,145).
+    # r20a sudah membaik (tidak lagi seperti tiang), tapi di close-up
+    # masih agak panjang untuk kepalan segemuk ini.
     _jari_mulus(nama + "_Jempol", (cx + 0.095, cy + 0.04, cz + 0.04),
                 (0.18, 0.08, 0.98), [8.0, 12.0, 0.0],
-                [0.070, 0.065, 0.055], [0.034, 0.032, 0.028],
-                m_kulit, induk)
+                [0.055, 0.049, 0.041], [0.033, 0.029, 0.024],
+                m_kulit, induk, sudut_samping=[3.0, 4.0, 2.0])
 
 
 def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
@@ -898,14 +910,18 @@ def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
     # seperti PROFIL_TORSO): SEMPIT di pergelangan, MELEBAR ke arah
     # buku jari, menutup membulat di bawah tempat jari keluar.
     # lathe() memusatkan cincin di x=0 -> geser ke cx setelah jadi.
+    # r20a: telapak LEBIH LONJONG (bukan bola). Pelajaran r19b: lebar
+    # 0,198 vs tinggi 0,23 = hampir bulat, jari menempel seperti stik
+    # pada bola. Kini rx maks 0,099 -> 0,088 dan bawah dipanjangkan
+    # (cz-0,115 -> cz-0,125): lebar 0,176 vs tinggi 0,24 = oval jelas.
     profil_telapak = [
-        (cz - 0.115, 0.035, 0.032, cy),  # ujung bawah (tutup)
-        (cz - 0.100, 0.075, 0.050, cy),  # bawah, tempat jari keluar
-        (cz - 0.075, 0.096, 0.050, cy),  # pangkal jari (r19a: rz 0,057->0,050)
-        (cz - 0.040, 0.099, 0.050, cy),  # buku jari — TERLEBAR (r19a: 0,058->0,050)
-        (cz + 0.020, 0.086, 0.050, cy),  # tengah telapak (r19a: 0,056->0,050)
-        (cz + 0.075, 0.068, 0.052, cy),  # atas telapak
-        (cz + 0.115, 0.052, 0.048, cy),  # pergelangan — TERSEMPIT
+        (cz - 0.125, 0.030, 0.030, cy),  # ujung bawah (tutup)
+        (cz - 0.105, 0.066, 0.046, cy),  # bawah, tempat jari keluar
+        (cz - 0.075, 0.086, 0.048, cy),  # pangkal jari
+        (cz - 0.040, 0.088, 0.048, cy),  # buku jari — TERLEBAR
+        (cz + 0.020, 0.082, 0.048, cy),  # tengah telapak
+        (cz + 0.075, 0.064, 0.050, cy),  # atas telapak
+        (cz + 0.115, 0.050, 0.046, cy),  # pergelangan — TERSEMPIT
     ]
     telapak = lathe(nama + "_Telapak", profil_telapak, seg=40,
                     bahan=m_kulit, induk=induk)
@@ -921,47 +937,63 @@ def _tangan_santai_v10(nama, pusat, m_kulit, m_kulit_gelap, induk, arah=1):
     # telapak rx 0,052 tanpa menggembung keluar.
     bola(nama + "_PergelanganBlend", (cx, cy, cz + 0.11),
          (0.059, 0.059, 0.038), m_kulit, induk)
-    # r19b: gundukan thenar DITENGGELAMKAN LEBIH DALAM LAGI (pusat x
-    # 0,062 -> 0,056, rx 0,032 -> 0,028) — di r19a masih terbaca
-    # sebagai bola oval terpisah di sisi telapak.
-    bola(nama + "_Thenar", (cx + arah * 0.056, cy + 0.01, cz + 0.01),
-         (0.028, 0.036, 0.042), m_kulit, induk)
-    # 4 jari: (dx, kipas, panjang, jari_r) — jarak pangkal 0.06 >
-    # diameter 0.046-0.048 jadi ada CELAH ~0.012 antar-jari; panjang
-    # bervariasi (tengah terpanjang, kelingking terpendek); kipas
-    # sedikit ke luar supaya tidak sejajar seperti sumpit; warna
-    # SAMA dengan telapak (target satu warna kulit — dulu
-    # m_kulit_gelap membuat jari terbaca sebagai benda terpisah)
-    # r16b: jari LEBIH PENDEK + TEBAL (r16a seperti 4 kolom panjang
-    # menggantung) + pangkal DINAIKKAN ke cz-0.08 supaya ruas pertama
-    # tertanam di dalam telapak (r16a pangkal cz-0.10 = jari luar
-    # hampir lepas dari bola telapak yang mengecil ke bawah).
-    # r17: dx disesuaikan telapak yang lebih sempit (0.09 -> 0.084);
-    # pangkal DINAIKKAN ke cz-0.075 supaya tetap tertanam di telapak
-    # yang lebih lonjong; jari SATU mesh mulus (dulu rantai kapsul).
+    # r20a: thenar BUKAN bola terpisah lagi — tonjolan PIPIH PANJANG
+    # yang menempel di sisi telapak. Pelajaran r19b: bola (0,028,
+    # 0,036, 0,042) di x 0,056 terbaca sebagai telur kecil yang
+    # ditempel di sisi telapak. Kini pusat lebih ke luar (0,078) tapi
+    # jauh lebih tipis (rx 0,016) dan panjang di Z (0,050): hanya
+    # ~0,010 yang menonjol dari permukaan telapak = gundukan lembut
+    # yang menyatu, bukan telur terpisah.
+    bola(nama + "_Thenar", (cx + arah * 0.078, cy + 0.005, cz - 0.005),
+         (0.016, 0.030, 0.050), m_kulit, induk)
+    # r20a: URUTAN JARI BENAR SECARA ANATOMI. Daftar didefinisikan
+    # dari SISI JEMPOL ke luar (telunjuk, tengah, manis, kelingking)
+    # lalu DICERMINKAN dengan `arah` supaya berlaku untuk tangan kiri
+    # (arah=1) dan kanan (arah=-1). Pelajaran r19b: daftar lama
+    # ditulis untuk tangan kanan dan dipakai mentah untuk tangan kiri
+    # — akibatnya di tangan kiri jari TERPENDEK (kelingking) duduk di
+    # samping jempol dan jari terpanjang di sisi luar: urutan terbalik,
+    # terbaca cacat. Tiap jari: (offset_x, kipas, dz_pangkal, panjang,
+    # jari_r, samping). dz bervariasi = BUSUR BUKU JARI (tengah
+    # tertinggi, kelingking terendah) supaya ujung jari tidak sejajar.
+    # `samping` = lengkung lateral per sendi (derajat, tanda + = ujung
+    # ke -X): ujung jari sedikit mengarah ke tengah telapak, jadi jari
+    # mengipas lalu melengkung halus — tidak lagi sejajar seperti lilin.
     jari = [
-        (-0.084, -0.10, [0.042, 0.037, 0.031], [0.025, 0.023, 0.020]),
-        (-0.028, -0.03, [0.045, 0.040, 0.034], [0.026, 0.024, 0.021]),
-        (0.028, 0.03, [0.044, 0.038, 0.033], [0.026, 0.024, 0.021]),
-        (0.084, 0.10, [0.035, 0.031, 0.026], [0.022, 0.020, 0.017]),
+        # telunjuk: di sisi jempol, panjang kedua
+        (0.084, 0.10, -0.072, [0.048, 0.042, 0.036],
+         [0.023, 0.021, 0.018], [4.0, 6.0, 5.0]),
+        # tengah: TERPANJANG, pangkal TERTINGGI (puncak busur)
+        (0.028, 0.03, -0.065, [0.052, 0.046, 0.040],
+         [0.024, 0.022, 0.019], [0.0, 2.0, 1.0]),
+        # manis: sedikit lebih pendek dari tengah
+        (-0.028, -0.03, -0.074, [0.049, 0.043, 0.037],
+         [0.023, 0.021, 0.018], [4.0, 6.0, 5.0]),
+        # kelingking: JELAS terpendek, pangkal TERENDAH, paling melengkung
+        (-0.084, -0.10, -0.080, [0.040, 0.035, 0.030],
+         [0.019, 0.017, 0.014], [6.0, 9.0, 7.0]),
     ]
-    for i, (dx, kipas, panjang, jari_r) in enumerate(jari):
-        _jari_mulus("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.01, cz - 0.075),
+    for i, (dx0, kipas0, dz, panjang, jari_r, samping0) in enumerate(jari):
+        dx = arah * dx0
+        kipas = arah * kipas0
+        # lengkung lateral mengarah ke tengah telapak (tanda berlawanan
+        # dengan sisi dx): jari di sisi +X melengkung ke -X, sebaliknya.
+        tanda = 1.0 if dx > 0 else -1.0
+        samping = [s * tanda for s in samping0]
+        _jari_mulus("%s_Jari%d" % (nama, i), (cx + dx, cy + 0.01, cz + dz),
                     (kipas, 0.12, -0.99), [10.0, 18.0, 12.0],
-                    panjang, jari_r, m_kulit, induk)
-    # r18b: jempol MENYUSURI SISI telapak (bukan di depan telapak).
-    # Pelajaran r18a: pangkal di cy+0.03 (sisi depan) + arah (0.12,
-    # 0.06) membuat jempol keluar dari elips penampang telapak
-    # ((x/rx)^2+(y/rz)^2 > 1) — dari kamera ia menggantung bebas di
-    # samping telapak dengan celah. Kini pangkal di bidang tengah
-    # (cy+0.005) + arah hampir lurus ke bawah (0.08, 0.02) +
-    # lengkung kecil (4/6): jempol menelusuri siluet sisi telapak
-    # setengah-terbenam (ujung ~0.012 menonjol) — terbaca sebagai
-    # jari yang menempel, bukan tabung lepas.
-    _jari_mulus(nama + "_Jempol", (cx + arah * 0.088, cy + 0.005, cz + 0.02),
+                    panjang, jari_r, m_kulit, induk,
+                    sudut_samping=samping)
+    # r20b: jempol LEBIH TERLIHAT (pangkal x 0,075 -> 0,082: kini
+    # tepat di permukaan sisi telapak, bukan tersembunyi di dalam
+    # siluetnya) + sedikit LEBIH PANJANG (total 0,082 -> 0,094) supaya
+    # terbaca sebagai jempol yang berbaring di sisi telapak, bukan
+    # tab kecil yang mengintip. Tetap berawal dari tonjolan thenar.
+    _jari_mulus(nama + "_Jempol", (cx + arah * 0.082, cy + 0.005, cz + 0.02),
                 (arah * 0.08, 0.02, -0.99), [4.0, 6.0, 0.0],
-                [0.036, 0.032, 0.026], [0.024, 0.022, 0.019],
-                m_kulit, induk)
+                [0.036, 0.032, 0.026], [0.023, 0.021, 0.018],
+                m_kulit, induk,
+                sudut_samping=[-6.0 * arah, 8.0 * arah, 4.0 * arah])
 
 
 def _sneaker_v10(nama, sx, induk, m_putih, m_biru, m_abu):
@@ -1161,10 +1193,14 @@ def make_bowo_v10(nama, lokasi, skala=1.0, pose="jempol"):
            m_kulit, root, arah=(0.03, 0.02, -1.0))
     kapsul(nama + "_Pergelangan_-1", (-0.615, 0.07, 0.72), 0.06, 0.10, m_kulit,
            root, arah=(0.0, 0.0, -1.0))
-    # r19b: gelang jam DIPERTIPIS + DIKECILKAN (mayor 0,071 -> 0,069,
-    # tabung 0,016 -> 0,013) — di r19a masih terbaca menggantung,
-    # tonjolan ~0,027 + bayangan bawahnya; kini tonjolan ~0,022.
-    torus(nama + "_JamTangan", (-0.615, 0.07, 0.75), 0.069, 0.013, m_hitam, root)
+    # r20a: gelang jam DIPINDAH KE BAWAH (z 0,75 -> 0,73) + DIKECILKAN
+    # (mayor 0,069 -> 0,064). Pelajaran r19b: di z 0,75 kapsul
+    # pergelangan sudah mengecil ke arah tutup ujungnya, jadi tepi
+    # dalam torus (0,069-0,013=0,056) tidak menyentuh pergelangan —
+    # terbaca melayang dengan celah. Di z 0,73 pergelangan masih
+    # penuh r 0,06 dan tepi dalam torus kini 0,064-0,013=0,051 < 0,06:
+    # gelang MENEMBUS pergelangan 0,009 = menempel, tanpa celah.
+    torus(nama + "_JamTangan", (-0.615, 0.07, 0.73), 0.064, 0.013, m_hitam, root)
     _tangan_santai_v10(nama + "_Tangan_-1", (-0.615, 0.07, 0.58), m_kulit,
                        m_kulit_gelap, root, arah=1)
     if pose == "jempol":
